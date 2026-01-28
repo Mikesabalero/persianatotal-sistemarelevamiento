@@ -1,56 +1,82 @@
-import pg from 'pg';
+import Database from 'better-sqlite3';
+import { fileURLToPath } from 'url';
+import path from 'path';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
-const { Pool } = pg;
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-// Configuración de conexión a PostgreSQL
-const pool = new Pool({
-  host: process.env.DB_HOST || 'localhost',
-  port: process.env.DB_PORT || 5432,
-  database: process.env.DB_NAME || 'persiana_total',
-  user: process.env.DB_USER || 'postgres',
-  password: process.env.DB_PASSWORD || 'postgres',
-  max: 20,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
-});
+// Crear base de datos SQLite
+const dbPath = path.join(__dirname, '../../persiana_total.db');
+const db = new Database(dbPath);
 
-// Manejo de errores de conexión
-pool.on('error', (err, client) => {
-  console.error('Error inesperado en cliente de base de datos:', err);
-});
+// Habilitar foreign keys
+db.pragma('foreign_keys = ON');
 
-// Función helper para queries
-export const query = async (text, params) => {
+console.log('📁 Base de datos SQLite:', dbPath);
+
+// Función helper para queries (compatible con PostgreSQL syntax)
+export const query = async (text, params = []) => {
   const start = Date.now();
   try {
-    const res = await pool.query(text, params);
+    // Convertir sintaxis PostgreSQL a SQLite
+    let sqliteText = text
+      .replace(/\$(\d+)/g, '?') // $1, $2 → ?
+      .replace(/RETURNING \*/g, '') // SQLite no tiene RETURNING
+      .replace(/uuid_generate_v4\(\)/g, "lower(hex(randomblob(16)))") // UUID
+      .replace(/gen_random_uuid\(\)/g, "lower(hex(randomblob(16)))")
+      .replace(/NOW\(\)/g, "datetime('now')")
+      .replace(/TIMESTAMP DEFAULT NOW\(\)/g, "DATETIME DEFAULT CURRENT_TIMESTAMP")
+      .replace(/::jsonb/g, '')
+      .replace(/::json/g, '');
+
+    // Si es un SELECT, usar all()
+    if (sqliteText.trim().toUpperCase().startsWith('SELECT')) {
+      const rows = db.prepare(sqliteText).all(...params);
+      const duration = Date.now() - start;
+      console.log('Query ejecutada', { text: sqliteText.substring(0, 50), duration, rows: rows.length });
+      return { rows, rowCount: rows.length };
+    }
+    
+    // Si es INSERT/UPDATE/DELETE, usar run()
+    const result = db.prepare(sqliteText).run(...params);
     const duration = Date.now() - start;
-    console.log('Query ejecutada', { text: text.substring(0, 50), duration, rows: res.rowCount });
-    return res;
+    
+    // Para INSERT, obtener el último registro insertado
+    if (sqliteText.trim().toUpperCase().startsWith('INSERT')) {
+      const tableName = sqliteText.match(/INSERT INTO (\w+)/i)?.[1];
+      if (tableName && result.lastInsertRowid) {
+        const rows = db.prepare(`SELECT * FROM ${tableName} WHERE rowid = ?`).all(result.lastInsertRowid);
+        console.log('Query ejecutada', { text: sqliteText.substring(0, 50), duration, rows: 1 });
+        return { rows, rowCount: 1 };
+      }
+    }
+    
+    console.log('Query ejecutada', { text: sqliteText.substring(0, 50), duration, rows: result.changes });
+    return { rows: [], rowCount: result.changes };
   } catch (error) {
-    console.error('Error en query de base de datos:', error);
+    console.error('Error en query de base de datos:', error.message);
     throw error;
   }
 };
 
-// Función para obtener un cliente (para transacciones)
+// Función para obtener un cliente (para compatibilidad)
 export const getClient = () => {
-  return pool.connect();
+  return db;
 };
 
 // Test de conexión
 export const testConnection = async () => {
   try {
-    const res = await pool.query('SELECT NOW()');
-    console.log('✅ Conexión a PostgreSQL exitosa:', res.rows[0].now);
+    const result = db.prepare("SELECT datetime('now') as now").get();
+    console.log('✅ Conexión a SQLite exitosa:', result.now);
     return true;
   } catch (error) {
-    console.error('❌ Error conectando a PostgreSQL:', error.message);
+    console.error('❌ Error conectando a SQLite:', error.message);
     return false;
   }
 };
 
-export default pool;
+export default db;

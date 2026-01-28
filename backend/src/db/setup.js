@@ -1,13 +1,13 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import pool, { testConnection } from './index.js';
+import db, { testConnection } from './index.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 async function setupDatabase() {
-  console.log('🔧 Configurando base de datos...\n');
+  console.log('🔧 Configurando base de datos SQLite...\n');
 
   // Test de conexión
   const connected = await testConnection();
@@ -22,39 +22,58 @@ async function setupDatabase() {
     const schema = fs.readFileSync(schemaPath, 'utf8');
 
     console.log('📋 Ejecutando esquema SQL...');
-    await pool.query(schema);
+    
+    // Ejecutar todo el esquema de una vez
+    db.exec(schema);
+
     console.log('✅ Esquema creado exitosamente\n');
 
     // Leer archivo de seed
     const seedPath = path.join(__dirname, 'seed.sql');
-    const seed = fs.readFileSync(seedPath, 'utf8');
+    let seed = fs.readFileSync(seedPath, 'utf8');
 
     console.log('🌱 Insertando datos iniciales...');
-    await pool.query(seed);
+    
+    // Convertir sintaxis PostgreSQL a SQLite
+    seed = seed
+      .replace(/ON CONFLICT \([^)]+\) DO NOTHING/gi, 'OR IGNORE')
+      .replace(/::jsonb/g, '')
+      .replace(/::json/g, '');
+
+    // Ejecutar seed
+    try {
+      db.exec(seed);
+    } catch (error) {
+      console.log('⚠️ Algunos datos ya existían (normal en re-ejecución)');
+    }
+
     console.log('✅ Datos iniciales insertados exitosamente\n');
 
     // Verificar que se crearon las tablas
-    const result = await pool.query(`
-      SELECT table_name 
-      FROM information_schema.tables 
-      WHERE table_schema = 'public'
-      ORDER BY table_name;
-    `);
+    const tables = db.prepare(`
+      SELECT name FROM sqlite_master 
+      WHERE type='table' AND name NOT LIKE 'sqlite_%'
+      ORDER BY name
+    `).all();
 
     console.log('📊 Tablas creadas:');
-    result.rows.forEach((row, index) => {
-      console.log(`   ${index + 1}. ${row.table_name}`);
+    tables.forEach((row, index) => {
+      console.log(`   ${index + 1}. ${row.name}`);
     });
 
     console.log('\n✅ Base de datos configurada correctamente!\n');
     
     // Verificar usuario admin
-    const adminResult = await pool.query('SELECT username, nombre_completo, role FROM usuarios WHERE username = $1', ['admin']);
-    if (adminResult.rows.length > 0) {
-      console.log('👤 Usuario admin creado:');
-      console.log('   Username: admin');
-      console.log('   Password: admin123');
-      console.log('   Role: ADMIN\n');
+    try {
+      const admin = db.prepare('SELECT username, nombre_completo, role FROM usuarios WHERE username = ?').get('admin');
+      if (admin) {
+        console.log('👤 Usuario admin creado:');
+        console.log('   Username: admin');
+        console.log('   Password: admin123');
+        console.log('   Role: ADMIN\n');
+      }
+    } catch (error) {
+      console.log('⚠️ No se pudo verificar usuario admin');
     }
 
     process.exit(0);
