@@ -7,6 +7,10 @@ import {
   cambiarEstadoObra,
   deleteObra
 } from '../controllers/obrasController.js';
+import {
+  getItemsByObra,
+  createItem
+} from '../controllers/itemsController.js';
 import { verifyToken, canAccessObra, canEditObra } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -31,5 +35,11 @@ router.put('/:id/estado', canEditObra, cambiarEstadoObra);
 
 // DELETE /api/obras/:id - Eliminar obra
 router.delete('/:id', canEditObra, deleteObra);
+
+// GET /api/obras/:obra_id/items - Obtener items de una obra
+router.get('/:obra_id/items', canAccessObra, getItemsByObra);
+
+// POST /api/obras/:obra_id/items - Crear item en una obra
+router.post('/:obra_id/items', canEditObra, createItem);
 
 export default router;
