@@ -50,12 +50,12 @@ export const query = async (text, params = []) => {
       if (tableName && result.lastInsertRowid) {
         const rows = db.prepare(`SELECT * FROM ${tableName} WHERE rowid = ?`).all(result.lastInsertRowid);
         console.log('Query ejecutada', { text: sqliteText.substring(0, 50), duration, rows: 1 });
-        return { rows, rowCount: 1 };
+        return { rows, rowCount: 1, lastID: result.lastInsertRowid };
       }
     }
     
     console.log('Query ejecutada', { text: sqliteText.substring(0, 50), duration, rows: result.changes });
-    return { rows: [], rowCount: result.changes };
+    return { rows: [], rowCount: result.changes, changes: result.changes };
   } catch (error) {
     console.error('Error en query de base de datos:', error.message);
     throw error;
