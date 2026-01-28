@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { obrasService, itemsService } from '../services';
+import ConfirmDialog from '../components/ConfirmDialog';
 import { 
   ArrowLeft, 
   Plus, 
@@ -26,6 +27,11 @@ const ObraDetailPage = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [confirmDialog, setConfirmDialog] = useState({
+    isOpen: false,
+    itemId: null,
+    itemName: ''
+  });
 
   useEffect(() => {
     cargarObra();
@@ -45,14 +51,21 @@ const ObraDetailPage = () => {
     }
   };
 
-  const handleEliminarItem = async (itemId) => {
-    if (!window.confirm('¿Estás seguro de eliminar esta cortina?')) return;
-    
+  const handleEliminarItem = async (itemId, itemName) => {
+    setConfirmDialog({
+      isOpen: true,
+      itemId,
+      itemName
+    });
+  };
+
+  const confirmarEliminacion = async () => {
     try {
-      await itemsService.delete(itemId);
-      setItems(items.filter(i => i.id !== itemId));
+      await itemsService.delete(confirmDialog.itemId);
+      setItems(items.filter(i => i.id !== confirmDialog.itemId));
+      setConfirmDialog({ isOpen: false, itemId: null, itemName: '' });
     } catch (err) {
-      alert('Error eliminando la cortina');
+      setError('Error eliminando la cortina');
       console.error(err);
     }
   };
@@ -294,7 +307,10 @@ const ObraDetailPage = () => {
                         <Copy className="w-5 h-5" />
                       </button>
                       <button
-                        onClick={() => handleEliminarItem(item.id)}
+                        onClick={() => handleEliminarItem(
+                          item.id, 
+                          item.tipo_cortina_nueva || item.tipo_cortina_actual || 'Cortina'
+                        )}
                         className="p-2.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-red-200"
                         title="Eliminar cortina"
                       >
@@ -409,6 +425,18 @@ const ObraDetailPage = () => {
           )}
         </div>
       </main>
+
+      {/* Modal de confirmación */}
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog({ isOpen: false, itemId: null, itemName: '' })}
+        onConfirm={confirmarEliminacion}
+        title="Eliminar Cortina"
+        message={`¿Estás seguro de que deseas eliminar "${confirmDialog.itemName}"? Esta acción no se puede deshacer.`}
+        confirmText="Sí, eliminar"
+        cancelText="Cancelar"
+        type="danger"
+      />
     </div>
   );
 };
