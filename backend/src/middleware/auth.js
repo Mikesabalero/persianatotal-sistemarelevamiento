@@ -51,7 +51,8 @@ export const requireAdmin = (req, res, next) => {
 // Middleware para verificar que el usuario puede acceder a una obra
 export const canAccessObra = async (req, res, next) => {
   try {
-    const { id } = req.params;
+    // Soportar tanto 'id' como 'obra_id'
+    const obraId = req.params.id || req.params.obra_id;
     const { role, userId } = req.user;
 
     // Si es ADMIN, puede acceder a todo
@@ -62,8 +63,8 @@ export const canAccessObra = async (req, res, next) => {
     // Si es EMPLEADO, solo puede acceder a sus obras
     const { query } = await import('../db/index.js');
     const result = await query(
-      'SELECT creado_por_id FROM obras WHERE id = $1',
-      [id]
+      'SELECT creado_por_id FROM obras WHERE id = ?',
+      [obraId]
     );
 
     if (result.rows.length === 0) {
@@ -84,13 +85,14 @@ export const canAccessObra = async (req, res, next) => {
 // Middleware para verificar que el usuario puede editar una obra
 export const canEditObra = async (req, res, next) => {
   try {
-    const { id } = req.params;
+    // Soportar tanto 'id' como 'obra_id'
+    const obraId = req.params.id || req.params.obra_id;
     const { role, userId } = req.user;
 
     const { query } = await import('../db/index.js');
     const result = await query(
-      'SELECT creado_por_id, estado FROM obras WHERE id = $1',
-      [id]
+      'SELECT creado_por_id, estado FROM obras WHERE id = ?',
+      [obraId]
     );
 
     if (result.rows.length === 0) {
