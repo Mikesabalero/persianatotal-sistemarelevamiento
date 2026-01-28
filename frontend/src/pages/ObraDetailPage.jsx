@@ -30,12 +30,9 @@ const ObraDetailPage = () => {
   const cargarObra = async () => {
     try {
       setLoading(true);
-      const [obraRes, itemsRes] = await Promise.all([
-        obrasService.getById(id),
-        itemsService.getByObra(id)
-      ]);
-      setObra(obraRes.data);
-      setItems(itemsRes.data);
+      const response = await obrasService.getById(id);
+      setObra(response.data);
+      setItems(response.data.items || []);
     } catch (err) {
       setError('Error cargando la obra');
       console.error(err);
