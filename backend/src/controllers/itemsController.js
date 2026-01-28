@@ -125,22 +125,18 @@ export const createItem = async (req, res) => {
       accesorios = []
     } = req.body;
 
-    // Validaciones
+    // Validaciones mínimas
     if (!tipo_relevamiento || !['CORTINA_NUEVA', 'TRABAJO_EXISTENTE'].includes(tipo_relevamiento)) {
       return res.status(400).json({ error: 'Tipo de relevamiento inválido' });
-    }
-
-    if (!modo || !['RAPIDO', 'COMPLETO'].includes(modo)) {
-      return res.status(400).json({ error: 'Modo inválido' });
     }
 
     if (!ancho_mm || !alto_mm) {
       return res.status(400).json({ error: 'Medidas son obligatorias' });
     }
 
-    if (!lado_accionamiento || !['IZQUIERDA', 'DERECHA'].includes(lado_accionamiento)) {
-      return res.status(400).json({ error: 'Lado de accionamiento inválido' });
-    }
+    // Valores por defecto
+    const modoFinal = modo || 'COMPLETO';
+    const ladoAccionamiento = lado_accionamiento || 'DERECHA';
 
     // Obtener el siguiente orden
     const ordenResult = await query(
@@ -161,13 +157,13 @@ export const createItem = async (req, res) => {
         observaciones_texto
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
-      obra_id, tipo_relevamiento, modo, orden,
-      ancho_mm, alto_mm, aclaracion_medidas,
-      lado_accionamiento, tiene_motor ? 1 : 0,
-      motor_id, motor_nombre, comando_id, comando_nombre,
-      lado_motor, peso_calculado_kg,
-      guia_id, guia_nombre, eje_id, eje_nombre,
-      observaciones_texto
+      obra_id, tipo_relevamiento, modoFinal, orden,
+      ancho_mm, alto_mm, aclaracion_medidas || null,
+      ladoAccionamiento, tiene_motor ? 1 : 0,
+      motor_id || null, motor_nombre || null, comando_id || null, comando_nombre || null,
+      lado_motor || null, peso_calculado_kg || null,
+      guia_id || null, guia_nombre || null, eje_id || null, eje_nombre || null,
+      observaciones_texto || null
     ]);
 
     // Obtener el ID del item insertado
@@ -181,7 +177,12 @@ export const createItem = async (req, res) => {
       await query(`
         INSERT INTO datos_cortina_nueva (item_id, categoria, tipo_cortina, familia_tecnica)
         VALUES (?, ?, ?, ?)
-      `, [itemId, categoria, tipo_cortina, familia_tecnica]);
+      `, [
+        itemId, 
+        categoria || 'CORTINA_ENROLLABLE', 
+        tipo_cortina || 'STANDARD', 
+        familia_tecnica || 'ESTANDAR'
+      ]);
     } else {
       await query(`
         INSERT INTO datos_trabajo_existente (
@@ -190,9 +191,16 @@ export const createItem = async (req, res) => {
           trabajos, trabajos_otros_descripcion, familia_tecnica
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `, [
-        itemId, tipo_cortina_actual, material_pano_actual,
-        tiene_motor_actual, antiguedad, fabricante, estado_funcionamiento,
-        JSON.stringify(trabajos), trabajos_otros_descripcion, familia_tecnica
+        itemId, 
+        tipo_cortina_actual || null, 
+        material_pano_actual || null,
+        tiene_motor_actual || 0, 
+        antiguedad || null, 
+        fabricante || null, 
+        estado_funcionamiento || null,
+        trabajos ? JSON.stringify(trabajos) : null, 
+        trabajos_otros_descripcion || null, 
+        familia_tecnica || null
       ]);
     }
 

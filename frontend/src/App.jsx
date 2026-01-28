@@ -8,6 +8,7 @@ import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import ObraDetailPage from './pages/ObraDetailPage';
 import ObraFormPage from './pages/ObraFormPage';
+import CortinaFormPage from './pages/CortinaFormPage';
 
 function App() {
   return (
@@ -50,6 +51,15 @@ function App() {
             element={
               <ProtectedRoute>
                 <ObraFormPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/obras/:id/cortinas/nueva"
+            element={
+              <ProtectedRoute>
+                <CortinaFormPage />
               </ProtectedRoute>
             }
           />
