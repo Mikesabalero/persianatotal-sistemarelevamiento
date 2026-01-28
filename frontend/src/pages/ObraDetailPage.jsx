@@ -11,7 +11,11 @@ import {
   Phone,
   Calendar,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  Ruler,
+  Settings,
+  Zap,
+  FileText
 } from 'lucide-react';
 
 const ObraDetailPage = () => {
@@ -239,73 +243,160 @@ const ObraDetailPage = () => {
               {items.map((item, index) => (
                 <div
                   key={item.id}
-                  className="border rounded-lg p-4 hover:shadow-md transition-shadow"
+                  className="border-2 rounded-xl p-6 hover:shadow-lg transition-all hover:border-primary"
                 >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <span className="inline-flex items-center justify-center w-8 h-8 bg-primary text-white rounded-full font-semibold">
+                  {/* Header de la cortina */}
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center gap-4">
+                      <div className="flex-shrink-0">
+                        <div className="w-12 h-12 bg-gradient-to-br from-primary to-blue-600 text-white rounded-xl flex items-center justify-center font-bold text-lg shadow-md">
                           {index + 1}
-                        </span>
-                        <div>
-                          <h3 className="font-semibold text-gray-900">
-                            {item.tipo_cortina_nueva || item.tipo_cortina_actual || 'Cortina'}
-                          </h3>
-                          <p className="text-sm text-gray-600">
-                            {item.tipo_relevamiento === 'CORTINA_NUEVA' ? 'Cortina Nueva' : 'Trabajo en Existente'}
-                          </p>
                         </div>
                       </div>
-                      
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-                        <div>
-                          <p className="text-xs text-gray-600">Ancho</p>
-                          <p className="font-medium">{item.ancho_mm} mm</p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-gray-600">Alto</p>
-                          <p className="font-medium">{item.alto_mm} mm</p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-gray-600">Accionamiento</p>
-                          <p className="font-medium">{item.lado_accionamiento}</p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-gray-600">Motor</p>
-                          <p className="font-medium">{item.tiene_motor ? 'Sí' : 'No'}</p>
+                      <div>
+                        <h3 className="text-xl font-bold text-gray-900 mb-1">
+                          {item.tipo_cortina_nueva || item.tipo_cortina_actual || 'Cortina'}
+                        </h3>
+                        <div className="flex items-center gap-2">
+                          <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
+                            item.tipo_relevamiento === 'CORTINA_NUEVA' 
+                              ? 'bg-green-100 text-green-800'
+                              : 'bg-blue-100 text-blue-800'
+                          }`}>
+                            {item.tipo_relevamiento === 'CORTINA_NUEVA' ? '✨ Cortina Nueva' : '🔧 Trabajo en Existente'}
+                          </span>
+                          {item.tiene_motor && (
+                            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                              <Zap className="w-3 h-3 mr-1" />
+                              Motorizada
+                            </span>
+                          )}
                         </div>
                       </div>
-
-                      {item.aclaracion_medidas && (
-                        <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded">
-                          <p className="text-sm text-yellow-800">
-                            📝 {item.aclaracion_medidas}
-                          </p>
-                        </div>
-                      )}
                     </div>
 
-                    <div className="flex items-center gap-2 ml-4">
+                    {/* Botones de acción */}
+                    <div className="flex items-center gap-2">
                       <button
                         onClick={() => navigate(`/obras/${id}/cortinas/${item.id}/editar`)}
-                        className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-                        title="Editar"
+                        className="p-2.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors border border-blue-200"
+                        title="Editar cortina"
                       >
                         <Edit className="w-5 h-5" />
                       </button>
                       <button
                         onClick={() => {
-                          // TODO: Implementar copiar
                           alert('Función copiar en desarrollo');
                         }}
-                        className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-                        title="Copiar"
+                        className="p-2.5 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors border border-gray-200"
+                        title="Duplicar cortina"
                       >
                         <Copy className="w-5 h-5" />
                       </button>
                       <button
                         onClick={() => handleEliminarItem(item.id)}
-                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        className="p-2.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-red-200"
+                        title="Eliminar cortina"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Información principal */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                    <div className="bg-gray-50 rounded-lg p-3 border border-gray-200">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Ruler className="w-4 h-4 text-primary" />
+                        <p className="text-xs font-medium text-gray-600 uppercase">Ancho</p>
+                      </div>
+                      <p className="text-lg font-bold text-gray-900">{item.ancho_mm} mm</p>
+                      <p className="text-xs text-gray-500">{(item.ancho_mm / 1000).toFixed(2)} m</p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg p-3 border border-gray-200">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Ruler className="w-4 h-4 text-primary" />
+                        <p className="text-xs font-medium text-gray-600 uppercase">Alto</p>
+                      </div>
+                      <p className="text-lg font-bold text-gray-900">{item.alto_mm} mm</p>
+                      <p className="text-xs text-gray-500">{(item.alto_mm / 1000).toFixed(2)} m</p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg p-3 border border-gray-200">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Settings className="w-4 h-4 text-primary" />
+                        <p className="text-xs font-medium text-gray-600 uppercase">Lado</p>
+                      </div>
+                      <p className="text-lg font-bold text-gray-900 capitalize">
+                        {item.lado_accionamiento?.toLowerCase() || 'Derecha'}
+                      </p>
+                    </div>
+                    <div className="bg-gray-50 rounded-lg p-3 border border-gray-200">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Zap className="w-4 h-4 text-primary" />
+                        <p className="text-xs font-medium text-gray-600 uppercase">Motor</p>
+                      </div>
+                      <p className="text-lg font-bold text-gray-900">
+                        {item.tiene_motor ? 'Sí' : 'Manual'}
+                      </p>
+                      {item.motor_nombre && (
+                        <p className="text-xs text-gray-500 truncate">{item.motor_nombre}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Materiales */}
+                  {(item.guia_nombre || item.eje_nombre) && (
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Settings className="w-4 h-4 text-blue-700" />
+                        <p className="text-sm font-semibold text-blue-900">Materiales</p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 text-sm">
+                        {item.guia_nombre && (
+                          <div>
+                            <span className="text-blue-700 font-medium">Guía:</span>
+                            <span className="text-blue-900 ml-2">{item.guia_nombre}</span>
+                          </div>
+                        )}
+                        {item.eje_nombre && (
+                          <div>
+                            <span className="text-blue-700 font-medium">Eje:</span>
+                            <span className="text-blue-900 ml-2">{item.eje_nombre}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Aclaración de medidas */}
+                  {item.aclaracion_medidas && (
+                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4">
+                      <div className="flex items-start gap-2">
+                        <FileText className="w-4 h-4 text-yellow-700 mt-0.5" />
+                        <div className="flex-1">
+                          <p className="text-sm font-semibold text-yellow-900 mb-1">Aclaración de medidas:</p>
+                          <p className="text-sm text-yellow-800">{item.aclaracion_medidas}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Observaciones */}
+                  {item.observaciones_texto && (
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
+                      <div className="flex items-start gap-2">
+                        <FileText className="w-4 h-4 text-gray-700 mt-0.5" />
+                        <div className="flex-1">
+                          <p className="text-sm font-semibold text-gray-900 mb-1">Observaciones:</p>
+                          <p className="text-sm text-gray-700 whitespace-pre-line">{item.observaciones_texto}</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
                         title="Eliminar"
                       >
                         <Trash2 className="w-5 h-5" />
