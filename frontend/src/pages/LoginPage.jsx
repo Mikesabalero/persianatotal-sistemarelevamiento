@@ -21,7 +21,16 @@ const LoginPage = () => {
       await login(username, password);
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.error || 'Error al iniciar sesión');
+      console.error('Error completo:', err);
+      if (err.code === 'ERR_NETWORK') {
+        setError('No se puede conectar al servidor. Verifica tu conexión.');
+      } else if (err.response?.status === 401) {
+        setError('Usuario o contraseña incorrectos');
+      } else if (err.response?.data?.error) {
+        setError(err.response.data.error);
+      } else {
+        setError('Error al iniciar sesión. Intenta nuevamente.');
+      }
     } finally {
       setLoading(false);
     }
