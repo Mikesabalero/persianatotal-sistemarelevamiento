@@ -19,7 +19,9 @@ export default defineConfig({
       }
     },
     hmr: {
-      clientPort: 5173
+      protocol: 'wss',
+      host: '5173-iq2hryq946mdyj17x5fyq-0e616f0a.sandbox.novita.ai',
+      clientPort: 443
     }
   }
 })
