@@ -6,6 +6,8 @@ import ProtectedRoute from './components/ProtectedRoute';
 // Páginas
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
+import ObraDetailPage from './pages/ObraDetailPage';
+import ObraFormPage from './pages/ObraFormPage';
 
 function App() {
   return (
@@ -21,6 +23,33 @@ function App() {
             element={
               <ProtectedRoute>
                 <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/obras/nueva"
+            element={
+              <ProtectedRoute>
+                <ObraFormPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/obras/:id"
+            element={
+              <ProtectedRoute>
+                <ObraDetailPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/obras/:id/editar"
+            element={
+              <ProtectedRoute>
+                <ObraFormPage />
               </ProtectedRoute>
             }
           />

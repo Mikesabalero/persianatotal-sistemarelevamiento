@@ -55,6 +55,7 @@ export const obrasService = {
 // ITEMS (Cortinas)
 // ============================================
 export const itemsService = {
+  getByObra: (obraId) => api.get(`/obras/${obraId}/items`),
   getById: (id) => api.get(`/items/${id}`),
   create: (obraId, data) => api.post(`/obras/${obraId}/items`, data),
   update: (id, data) => api.put(`/items/${id}`, data),
