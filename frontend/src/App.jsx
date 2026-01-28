@@ -64,6 +64,15 @@ function App() {
             }
           />
 
+          <Route
+            path="/obras/:id/cortinas/:itemId/editar"
+            element={
+              <ProtectedRoute>
+                <CortinaFormPage />
+              </ProtectedRoute>
+            }
+          />
+
           {/* Ruta por defecto */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

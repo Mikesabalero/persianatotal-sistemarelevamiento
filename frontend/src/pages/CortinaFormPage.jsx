@@ -22,12 +22,15 @@ const PASOS = [
 ];
 
 const CortinaFormPage = () => {
-  const { id: obraId } = useParams();
+  const { id: obraId, itemId } = useParams();
   const navigate = useNavigate();
   
   const [pasoActual, setPasoActual] = useState(1);
   const [guardando, setGuardando] = useState(false);
+  const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
+  
+  const modoEdicion = !!itemId;
 
   // Datos del formulario
   const [formData, setFormData] = useState({
@@ -60,6 +63,48 @@ const CortinaFormPage = () => {
     // Observaciones
     observaciones: ''
   });
+
+  // Cargar datos si es modo edición
+  useEffect(() => {
+    if (modoEdicion) {
+      cargarDatosCortina();
+    }
+  }, [itemId]);
+
+  const cargarDatosCortina = async () => {
+    try {
+      setCargando(true);
+      setError('');
+      
+      const response = await itemsService.getById(itemId);
+      const item = response.data;
+      
+      // Pre-cargar datos en el formulario
+      setFormData({
+        tipo_relevamiento: item.tipo_relevamiento || 'CORTINA_NUEVA',
+        ancho_mm: item.ancho_mm || '',
+        alto_mm: item.alto_mm || '',
+        aclaracion_medidas: item.aclaracion_medidas || '',
+        accionamiento: item.tiene_motor ? 'MOTORIZADO' : 'MANUAL',
+        tiene_motor: item.tiene_motor || false,
+        motor_id: item.motor_id || '',
+        motor_nombre: item.motor_nombre || '',
+        guia_id: item.guia_id || '',
+        guia_nombre: item.guia_nombre || '',
+        eje_id: item.eje_id || '',
+        eje_nombre: item.eje_nombre || '',
+        categoria: item.categoria || '',
+        tipo_cortina: item.tipo_cortina_nueva || '',
+        familia_tecnica: item.familia_tecnica || '',
+        observaciones: item.observaciones_texto || ''
+      });
+    } catch (err) {
+      console.error('Error cargando cortina:', err);
+      setError('Error cargando los datos de la cortina');
+    } finally {
+      setCargando(false);
+    }
+  };
 
   const handleInputChange = (campo, valor) => {
     setFormData(prev => ({
@@ -150,7 +195,13 @@ const CortinaFormPage = () => {
         familia_tecnica: formData.tipo_relevamiento === 'CORTINA_NUEVA' ? 'ESTANDAR' : null
       };
 
-      await itemsService.create(obraId, dataToSend);
+      if (modoEdicion) {
+        // Actualizar cortina existente
+        await itemsService.update(itemId, dataToSend);
+      } else {
+        // Crear nueva cortina
+        await itemsService.create(obraId, dataToSend);
+      }
       
       // Volver al detalle de la obra
       navigate(`/obras/${obraId}`);
@@ -399,6 +450,18 @@ const CortinaFormPage = () => {
     }
   };
 
+  // Mostrar estado de carga
+  if (cargando) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+          <p className="mt-4 text-gray-600">Cargando datos de la cortina...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 pb-20">
       {/* Header */}
@@ -412,7 +475,9 @@ const CortinaFormPage = () => {
               <ArrowLeft className="w-6 h-6" />
             </Link>
             <div>
-              <h1 className="text-xl font-bold text-gray-900">Nueva Cortina</h1>
+              <h1 className="text-xl font-bold text-gray-900">
+                {modoEdicion ? 'Editar Cortina' : 'Nueva Cortina'}
+              </h1>
               <p className="text-sm text-gray-600">
                 Paso {pasoActual} de {PASOS.length}
               </p>
@@ -481,12 +546,12 @@ const CortinaFormPage = () => {
               {guardando ? (
                 <>
                   <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-                  Guardando...
+                  {modoEdicion ? 'Actualizando...' : 'Guardando...'}
                 </>
               ) : (
                 <>
                   <Save className="w-5 h-5" />
-                  Guardar Cortina
+                  {modoEdicion ? 'Actualizar Cortina' : 'Guardar Cortina'}
                 </>
               )}
             </button>
